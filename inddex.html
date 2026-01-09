@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Manager</title>
+
+    <!-- Tailwind via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Enable class-based dark mode for Tailwind CDN
+      tailwind.config = { darkMode: "class" };
+    </script>
+
+    <!-- SortableJS (external library for drag & drop) -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+  </head>
+
+  <body class="h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+    <div class="min-h-full">
+      <!-- Top bar -->
+      <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+          <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 flex items-center justify-center font-bold">
+              TM
+            </div>
+            <div>
+              <div class="text-lg font-semibold leading-5">Task Manager</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">HTML + Tailwind + JS + SortableJS</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="addBoardBtn"
+              class="rounded-xl bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-90 dark:bg-white dark:text-slate-900">
+              + New board
+            </button>
+
+            <button id="themeBtn"
+              class="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-800 dark:hover:bg-slate-900">
+              Night/Light Mode
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="mx-auto grid max-w-7xl grid-cols-12 gap-4 px-4 py-4">
+        <!-- Left: Boards -->
+        <aside class="col-span-12 lg:col-span-3">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Boards</h2>
+              <span id="boardsCount" class="text-xs text-slate-500 dark:text-slate-400"></span>
+            </div>
+
+            <div id="boardsList" class="mt-3 space-y-2"></div>
+
+            <div class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+              Tip: boards & tasks are saved in localStorage after you load/modify.
+            </div>
+          </div>
+        </aside>
+
+        <!-- Middle: Board columns -->
+        <section class="col-span-12 lg:col-span-6">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <img id="activeBoardLogo" class="h-10 w-10 rounded-2xl object-cover" alt="" />
+              <div>
+                <div id="activeBoardName" class="text-lg font-semibold">Loading...</div>
+                <div id="activeBoardMeta" class="text-xs text-slate-500 dark:text-slate-400"></div>
+              </div>
+            </div>
+
+            <button id="deleteBoardBtn"
+              class="rounded-xl border border-rose-200 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/40">
+              Delete board
+            </button>
+          </div>
+
+          <div id="columnsWrap" class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <!-- Columns injected by JS -->
+          </div>
+        </section>
+
+        <!-- Right: Task details -->
+        <aside class="col-span-12 lg:col-span-3">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Task</h2>
+              <span id="selectedBadge" class="text-xs text-slate-500 dark:text-slate-400">None selected</span>
+            </div>
+
+            <div class="mt-4 space-y-4">
+              <!-- Cover -->
+              <div>
+                <div class="mb-2 text-xs font-medium text-slate-600 dark:text-slate-300">Cover</div>
+                <div id="coverBox" class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div id="coverEmpty" class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No cover image
+                  </div>
+                  <img id="coverImg" class="hidden h-28 w-full object-cover" alt="Task cover" />
+                </div>
+                <div class="mt-2 flex gap-2">
+                  <button id="addCoverBtn"
+                    class="w-full rounded-xl bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40 dark:bg-white dark:text-slate-900">
+                    Random cover
+                  </button>
+                  <button id="removeCoverBtn"
+                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-slate-800 dark:hover:bg-slate-800">
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              <!-- Name -->
+              <div>
+                <label class="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-300">Task name</label>
+                <input id="taskNameInput" type="text"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300 dark:border-slate-800 dark:bg-slate-950 dark:focus:ring-slate-700"
+                  placeholder="Select a task..." disabled />
+              </div>
+
+              <!-- Status -->
+              <div>
+                <label class="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-300">Status</label>
+                <select id="taskStatusSelect"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300 disabled:opacity-40 dark:border-slate-800 dark:bg-slate-950 dark:focus:ring-slate-700"
+                  disabled>
+                </select>
+              </div>
+
+              <!-- Tags -->
+              <div>
+                <div class="mb-2 flex items-center justify-between">
+                  <div class="text-xs font-medium text-slate-600 dark:text-slate-300">Tags</div>
+                  <button id="clearTagsBtn"
+                    class="text-xs font-medium text-slate-500 hover:text-slate-900 disabled:opacity-40 dark:hover:text-white"
+                    disabled>
+                    Clear
+                  </button>
+                </div>
+
+                <div id="tagsChips" class="flex flex-wrap gap-2"></div>
+
+                <div class="mt-3">
+                  <div class="mb-2 text-xs text-slate-500 dark:text-slate-400">Click to add/remove:</div>
+                  <div id="tagPicker" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+
+              <!-- Add task shortcut -->
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button id="addTaskBtn"
+                  class="w-full rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:opacity-90">
+                  + Add task to Backlog
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
